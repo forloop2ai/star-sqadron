@@ -1,4 +1,4 @@
-# Star Squadron
+# Mission Explorers
 
 A bright quiz game for two players, played in Safari on an iPad. It is a static site (plain HTML, CSS and JavaScript) hosted on GitHub Pages. There is no build step.
 

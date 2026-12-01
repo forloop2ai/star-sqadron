@@ -1,6 +1,6 @@
 {
-  "name": "Star Squadron",
-  "short_name": "Star Squadron",
+  "name": "Mission Explorers",
+  "short_name": "Mission Explorers",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
