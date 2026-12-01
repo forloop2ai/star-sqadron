@@ -29,4 +29,8 @@ The gear icon opens parent controls (press and hold, or answer the grown-up sum)
 - Question log: `star-squadron-{p1|p2}-{date}.csv`
 - Session summary: `star-sessions-{p1|p2}-{date}.csv`
 
+## Automatic score backup
+
+When a round ends, its one-line summary (player id p1/p2, date, minutes, questions, first-try correct, stars, missed items, mode, level, boss, game) is queued on the iPad and sent to a small private score store. No names are sent. If the iPad is offline, rows wait on the iPad and are sent later; play is never blocked. Parent controls show how many rounds are waiting. The Export buttons still work as a manual backup.
+
 Word lists and number ranges are at the top of `index.html`.

@@ -906,7 +906,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
           <div id="pp-miss-pane" style="display:flex;flex-direction:column;flex:1;min-height:0">
             <div class="p-kids" id="pp-kids"></div>
             <div class="miss-scroll"><div class="miss-list" id="pp-miss"></div></div>
-            <div class="home-note">Home Tutor sync comes later. For now, use Export log.</div>
+            <div class="home-note" id="pp-backup">Auto backup: checking…</div>
             <div class="p-actions"><button class="btn btn-mint" id="pp-export" type="button">Export log (CSV)</button><button class="btn btn-mint" id="pp-export-sessions" type="button">Export sessions CSV</button></div>
           </div>
           <div id="pp-help-pane" style="display:none">
@@ -1713,6 +1713,7 @@ function closeParent() { $('#ov-parent').classList.remove('on'); setPaused(false
 function segHTML(opts, cur) { return opts.map(([v, l]) => `<button class="btn ${String(cur) === String(v) ? 'is-on' : ''}" data-v="${v}">${l}</button>`).join(''); }
 function renderParent() {
   const s = SAVE.settings;
+  renderBackupStatus();
   $('#pp-mode').innerHTML = segHTML([['', 'Off'], ['math', 'Math'], ['spelling', 'Spelling'], ['mixed', 'Mixed']], s.lockMode || '');
   $('#pp-tier').innerHTML = segHTML([['', 'Off'], ['cadet', 'Cadet'], ['wingman', 'Wingman'], ['ace', 'Ace']], s.lockTier || '');
   $('#pp-timer').innerHTML = segHTML([[10, '10 min'], [15, '15 min'], [20, '20 min']], s.timerMin);
@@ -1773,8 +1774,81 @@ function recordSession(play) {
   all.push(row);
   while (all.length > 1000) all.shift();
   try { localStorage.setItem(SESS_KEY(row.child), JSON.stringify(all)); } catch (e) { console.warn('session save', e); }
+  try { queueBackup(row); } catch (e) { console.warn('backup queue', e); }
   return row;
 }
+/* ---------- Automatic score backup ----------
+   Each finished round is queued on this iPad and sent to the family's private score store.
+   Only the player id (p1/p2) and round numbers are sent: no names, nothing typed by the child.
+   Offline or server down: rows stay queued here and are retried later. Never blocks play. */
+const BACKUP_URL = 'https://mission-scores.forloop2ai.workers.dev/rows';
+const BACKUP_KEY = 'missionExplorers.backupQueue';
+const BACKUP = { busy: false, next: 0, last: '' };
+function readBackupQueue() { try { const q = JSON.parse(localStorage.getItem(BACKUP_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function writeBackupQueue(q) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(q.slice(-500))); } catch (e) { console.warn('backup save', e); } }
+function backupId() {
+  const a = new Uint8Array(12);
+  try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function cleanMissed(v, re) {
+  return String(v || '').split(' | ').map(x => x.replace(re, '').replace(/^[=+\-@\s]+/, '').trim().slice(0, 40)).filter(Boolean).slice(0, 30).join(' | ');
+}
+function queueBackup(row) {
+  const r = {};
+  for (const h of SESSION_FIELDS) r[h] = row[h];
+  r.source = 'auto';
+  r.missed_math = cleanMissed(r.missed_math, /[^A-Za-z0-9 +\-x×÷=_?(),.']/g);
+  r.missed_spelling = cleanMissed(r.missed_spelling, /[^A-Za-z' \-]/g);
+  r.duration_min = Math.min(180, Math.max(0, Number(r.duration_min) || 0));
+  for (const k of ['questions', 'correct_first_try', 'stars']) r[k] = Math.max(0, Math.round(Number(r[k]) || 0));
+  r.correct_first_try = Math.min(r.correct_first_try, r.questions);
+  const q = readBackupQueue();
+  q.push({ id: backupId(), row: r });
+  writeBackupQueue(q);
+  setTimeout(flushBackup, 50);
+}
+async function flushBackup() {
+  if (BACKUP.busy || Date.now() < BACKUP.next) return;
+  if (navigator.onLine === false) { renderBackupStatus(); return; }
+  BACKUP.busy = true;
+  try {
+    for (let round = 0; round < 10; round++) {
+      const q = readBackupQueue();
+      if (!q.length) break;
+      const batch = q.slice(0, 20);
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
+      let res;
+      try {
+        res = await fetch(BACKUP_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, credentials: 'omit',
+          body: JSON.stringify({ v: 1, rows: batch }), signal: ctl ? ctl.signal : undefined });
+      } finally { clearTimeout(timer); }
+      if (res.status === 200 || res.status === 429) {
+        const j = await res.json();
+        const done = new Set([].concat(j.accepted || [], (j.rejected || []).map(x => x.id)));
+        writeBackupQueue(readBackupQueue().filter(x => !done.has(x.id)));
+        BACKUP.last = 'ok';
+        if ((j.limited || []).length || !done.size) { BACKUP.next = Date.now() + 15 * 60000; break; }
+      } else if (res.status === 400 || res.status === 413) {
+        const ids = new Set(batch.map(x => x.id)); // malformed batch: drop it so it can't block later rounds (still in Export sessions CSV)
+        writeBackupQueue(readBackupQueue().filter(x => !ids.has(x.id)));
+      } else { BACKUP.next = Date.now() + 60000; BACKUP.last = 'retry'; break; }
+    }
+  } catch (e) { BACKUP.next = Date.now() + 60000; BACKUP.last = 'retry'; }
+  finally { BACKUP.busy = false; renderBackupStatus(); }
+}
+function renderBackupStatus() {
+  const el = document.getElementById('pp-backup');
+  if (!el) return;
+  const n = readBackupQueue().length;
+  el.textContent = n ? `Auto backup: ${n} round${n === 1 ? '' : 's'} waiting (will send when online).`
+    : 'Auto backup: all rounds sent ✓';
+}
+window.addEventListener('online', () => { BACKUP.next = 0; flushBackup(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushBackup(); });
+setInterval(flushBackup, 5 * 60000);
+setTimeout(flushBackup, 3000);
 function sessionsToCSV(id) {
   const lines = [SESSION_FIELDS.join(',')];
   for (const s of readSessions(id)) {
