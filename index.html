@@ -12,41 +12,53 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="themes.css">
 <script>
+/* Display names for both players. Every screen reads this line. Ids stay p1 and p2. */
+const PLAYER_NAMES = { p1: 'A', p2: 'B' };
+
 /* =====================================================================
    STAR SQUADRON — CURRICULUM (edit me!)
    ---------------------------------------------------------------------
    Everything a parent may want to change lives in this block.
    Save the file and reload the page (or re-open the Home Screen app)
-   to pick up changes. Keep words in CAPITALS.
+   to pick up changes. Keep spelling words in CAPITALS.
    ===================================================================== */
 
 /* ---------- MATH ----------
+   Every maths question shows a large "=" sign.
    types you can use per tier:
-     'find'    -> "Find 7"            (number recognition, 0..max)
-     'plus1'   -> "5 + 1 = ?"         (sum never above max)
-     'plus2'   -> "6 + 2 = ?"
-     'add'     -> "7 + 5 = ?"         (single digits, sum <= max)
-     'sub'     -> "12 - 4 = ?"        (never negative)
-     'missing' -> "4 + ? = 9"         (missing addend, total <= max)
-     'double'  -> "6 + 6 = ?"         (1..maxDouble)
-     'plus10'  -> "7 + 10 = ?"        (1..max10)
-   choices = how many answer jets fly in (3 or 4).
+     'count'      -> pictures, "How many = ?"
+     'numberName' -> "forty-two = ?"           (0..nameMax, up to 100)
+     'before'     -> "before 18 = ?"
+     'after'      -> "after 18 = ?"
+     'between'    -> "between 14 and 16 = ?"
+     'compare'    -> "bigger of 8 or 3 = ?"    (or smaller)
+     'addPics'    -> "3 + 2 = ?" with pictures (sum <= sumMax, never above 20)
+     'subPics'    -> "8 - 3 = ?" with pictures (never negative)
+     'times2'     -> "2 × 4 = ?"               (1..timesMax)
+     older types still work: find, plus1, plus2, add, sub, missing, double, plus10
+   choices = how many answer buttons (3 or 4).
    custom  = your own extra questions, e.g. { q: '3 + 3 = ?', a: 6, say: '3 plus 3' }
              customChance = how often (0..1) a custom question is used.          */
 const MATH_CURRICULUM = {
-  cadet:   { label: 'Cadet',   types: ['find', 'plus1', 'plus2'],        max: 10, choices: 3,
+  cadet:   { label: 'Cadet',   types: ['count', 'numberName', 'compare', 'addPics', 'subPics', 'before', 'after', 'between', 'times2'],
+             max: 10, nameMax: 20, seqMax: 10, sumMax: 10, countMax: 10, timesMax: 5, choices: 3,
              custom: [], customChance: 0.3 },
-  wingman: { label: 'Wingman', types: ['add', 'sub'],                    max: 15, choices: 3,
+  wingman: { label: 'Wingman', types: ['count', 'numberName', 'compare', 'addPics', 'subPics', 'before', 'after', 'between', 'times2'],
+             max: 50, nameMax: 50, seqMax: 50, sumMax: 20, countMax: 20, timesMax: 10, choices: 3,
              custom: [], customChance: 0.3 },
-  ace:     { label: 'Ace',     types: ['missing', 'double', 'plus10'],   max: 15, maxDouble: 9, max10: 10,
-             choices: 4, custom: [], customChance: 0.3 },
+  ace:     { label: 'Ace',     types: ['count', 'numberName', 'compare', 'addPics', 'subPics', 'before', 'after', 'between', 'times2'],
+             max: 100, nameMax: 100, seqMax: 100, sumMax: 20, countMax: 20, timesMax: 10, choices: 4,
+             custom: [], customChance: 0.3 },
 };
 
 /* ---------- PHONICS & SPELLING ----------
-   Cadet:   CVC words, the middle vowel is missing  (B _ G)   -> shoot the vowel.
-   Wingman: 3-4 letter sight words & blends         (FROG)    -> shoot the right spelling.
-   Ace:     silent-e words & digraphs               (CAKE)    -> shoot the right spelling.
+   The new games speak the word and the child taps letter tiles.
+   Cadet:   CVC words (cat, dog, sun).
+   Wingman: blends and digraphs (sh, ch, th, st, fl).
+   Ace:     easy sight words.
+   Star Squadron still shows the same words as answer jets.
    Each entry: [WORD, emoji picture clue, short sentence read aloud]
    Optional 4th item: array of wrong spellings to use, e.g. ['FRUG','FORG'].             */
 const SPELLING_CURRICULUM = {
@@ -74,43 +86,47 @@ const SPELLING_CURRICULUM = {
   ],
   wingman: [
     ['SHIP', '🚢', 'The ship sails on the sea.'],
-    ['FROG', '🐸', 'The green frog jumped into the pond.'],
-    ['STAR', '⭐', 'A star shines at night.'],
     ['FISH', '🐟', 'The fish swims in the water.'],
-    ['DUCK', '🦆', 'The duck says quack.'],
-    ['MILK', '🥛', 'I drink a glass of milk.'],
-    ['DRUM', '🥁', 'Bang the drum.'],
-    ['CRAB', '🦀', 'The crab walks sideways.'],
-    ['FLAG', '🚩', 'The flag waves in the wind.'],
-    ['TREE', '🌳', 'A bird sits in the tree.'],
-    ['BELL', '🔔', 'The school bell rings.'],
-    ['SOCK', '🧦', 'Put on your sock.'],
-    ['HAND', '✋', 'Raise your hand.'],
-    ['LAMP', '💡', 'Switch on the lamp.'],
-    ['TENT', '⛺', 'We slept in a tent.'],
-    ['CLAP', '👏', 'Clap your hands.'],
-    ['PLUG', '🔌', 'Put the plug in.'],
     ['SHOP', '🏪', 'We buy fruit at the shop.'],
+    ['SHUT', '🚪', 'Please shut the door.'],
+    ['CHOP', '🥕', 'Chop the carrot.'],
+    ['CHIN', '😊', 'Your chin is under your mouth.'],
+    ['CHAT', '💬', 'We chat with our friends.'],
+    ['CHIP', '🍪', 'A chocolate chip cookie.'],
+    ['THAT', '👉', 'That star is bright.'],
+    ['THEN', '🍎', 'We eat, then we play.'],
+    ['THIS', '👆', 'This is my book.'],
+    ['BATH', '🛁', 'I have a warm bath.'],
+    ['STOP', '🛑', 'The cars stop at the line.'],
+    ['STEP', '👣', 'Take one step forward.'],
+    ['NEST', '🪺', 'A bird sits in the nest.'],
+    ['BEST', '🌟', 'You did your best.'],
+    ['FLAG', '🚩', 'The flag waves in the wind.'],
+    ['FLIP', '🐬', 'The dolphin can flip.'],
+    ['FLAT', '🥞', 'The pancake is flat.'],
+    ['FLOP', '🐰', 'The bunny ears flop down.'],
   ],
   ace: [
-    ['CAKE', '🎂', 'A birthday cake with candles.'],
-    ['TRAIN', '🚆', 'The train goes choo choo.'],
-    ['BOAT', '⛵', 'The boat floats on the lake.'],
-    ['KITE', '🪁', 'Fly a kite in the wind.'],
-    ['BONE', '🦴', 'The dog has a bone.'],
-    ['RAIN', '🌧️', 'Rain falls from the clouds.'],
-    ['SNAIL', '🐌', 'The snail is very slow.'],
-    ['GOAT', '🐐', 'The goat eats grass.'],
-    ['ROSE', '🌹', 'A red rose smells nice.'],
-    ['CUBE', '🧊', 'An ice cube is cold.'],
-    ['BIKE', '🚲', 'I ride my bike.'],
-    ['SHEEP', '🐑', 'The sheep says baa.'],
-    ['MOON', '🌙', 'The moon shines at night.'],
-    ['SOAP', '🧼', 'Wash your hands with soap.'],
-    ['PLANE', '✈️', 'The plane flies in the sky.'],
-    ['SNAKE', '🐍', 'The snake goes hiss.'],
-    ['QUEEN', '👑', 'The queen wears a crown.'],
-    ['FEET', '🦶', 'I have two feet.'],
+    ['SEE', '👀', 'I see a bird.'],
+    ['LOOK', '🔍', 'Look at the stars.'],
+    ['PLAY', '🎈', 'We play a game.'],
+    ['COME', '👋', 'Come and see this.'],
+    ['HERE', '📍', 'The ball is here.'],
+    ['LIKE', '💛', 'I like mangoes.'],
+    ['CAN', '💪', 'I can jump.'],
+    ['AND', '➕', 'You and me.'],
+    ['YOU', '🙂', 'You are kind.'],
+    ['THE', '📖', 'The book is open.'],
+    ['WAS', '☀️', 'It was sunny.'],
+    ['SAID', '💬', 'She said hello.'],
+    ['MY', '🎒', 'This is my bag.'],
+    ['WE', '🤝', 'We help each other.'],
+    ['GO', '🟢', 'Go to the park.'],
+    ['FOR', '🎁', 'This is for you.'],
+    ['SHE', '🌸', 'She picked a flower.'],
+    ['HE', '🪁', 'He flies a kite.'],
+    ['ARE', '💛', 'We are happy.'],
+    ['ALL', '🌈', 'All the colours.'],
   ],
 };
 
@@ -124,6 +140,8 @@ const GAME_TUNING = {
   hitsToAnswer: 3,        // laser hits needed to "lock in" an answer (stops accidental sweeps)
   stars: { pickup: 1, drone: 1, correct: 2, boss: 10 },
   jetUnlockStars: { falcon: 0, comet: 0, thunder: 40, phoenix: 100 },
+  roundQuestions: 10, // submarine and jungle: questions in a round
+  bossQuestions: 5,   // boss questions in a row
 };
 </script>
 <style>
@@ -271,14 +289,14 @@ html, body {
   display: flex; flex-direction: column; align-items: center;
   padding: 22px 22px 22px;
 }
-.pilot-card.anagh { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(61,255,243,.25), 0 16px 40px rgba(0,0,0,.35); border-color: #1A1040; }
+.pilot-card.p1 { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(61,255,243,.25), 0 16px 40px rgba(0,0,0,.35); border-color: #1A1040; }
 .pilot-card .avatar-wrap { width: 200px; height: 200px; margin-top: 8px; }
 .pilot-card .avatar-svg { width: 200px; height: 200px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.3)); }
 .pilot-card h2 { font-size: 42px; margin-top: 10px; color: var(--cream); }
 .pilot-card .role { font-size: 16px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: #C8B8FF; margin-top: 2px; }
 .pilot-card .btn { width: 100%; margin-top: auto; }
-.pilot-card.anagh .btn { background: var(--cyan); }
-.pilot-card.bodhi .btn { background: var(--orange); }
+.pilot-card.p1 .btn { background: var(--cyan); }
+.pilot-card.p2 .btn { background: var(--orange); }
 
 /* ========== SCREEN 2 ========== */
 .s2 { display: flex; flex-direction: column; align-items: center; padding: 24px 48px 28px; }
@@ -650,8 +668,8 @@ html, body { height: 100%; overflow: hidden; background: #0B0820; margin: 0;
   -webkit-tap-highlight-color: transparent; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 #app { position: absolute; left: 50%; top: 50%; width: 1180px; height: 820px; margin: -410px 0 0 -590px;
   overflow: hidden; transform-origin: 50% 50%; isolation: isolate; --accent: #3DFFF3; --accent-glow: rgba(61,255,243,.4); }
-#app[data-kid="anagh"] { --accent: #FF8A3D; --accent-glow: rgba(255,138,61,.45); }
-#app[data-kid="bodhi"] { --accent: #3DFFF3; --accent-glow: rgba(61,255,243,.45); }
+#app[data-kid="p1"] { --accent: #FF8A3D; --accent-glow: rgba(255,138,61,.45); }
+#app[data-kid="p2"] { --accent: #3DFFF3; --accent-glow: rgba(61,255,243,.45); }
 #fx { position: absolute; inset: 0; width: 1180px; height: 820px; z-index: 1; }
 .screen { position: absolute; inset: 0; z-index: 2; display: none; }
 .screen.on { display: flex; }
@@ -665,11 +683,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .btn.is-on, .btn-selected, .seg .btn.is-on { background: var(--accent); box-shadow: 0 6px 0 var(--ink), 0 0 0 4px var(--accent-glow); }
 .parent-panel .seg .btn.is-on { background: var(--cyan); box-shadow: 0 6px 0 var(--ink), 0 0 0 4px rgba(61,255,243,.35); }
 .choice-row .btn:not(.is-on) { background: rgba(255,248,231,.2); color: #FFF8E7; border-color: rgba(255,248,231,.6); }
-/* swapped kid colours: Anagh = orange, Bodhi = cyan */
-.pilot-card.anagh .btn { background: var(--orange); }
-.pilot-card.bodhi .btn { background: var(--cyan); }
-.pilot-card.anagh { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(255,138,61,.25), 0 16px 40px rgba(0,0,0,.35); }
-.pilot-card.bodhi { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(61,255,243,.25), 0 16px 40px rgba(0,0,0,.35); }
+/* player colours: p1 = orange, p2 = cyan */
+.pilot-card.p1 .btn { background: var(--orange); }
+.pilot-card.p2 .btn { background: var(--cyan); }
+.pilot-card.p1 { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(255,138,61,.25), 0 16px 40px rgba(0,0,0,.35); }
+.pilot-card.p2 { box-shadow: 0 10px 0 var(--ink), 0 0 0 4px rgba(61,255,243,.25), 0 16px 40px rgba(0,0,0,.35); }
 .pilot-card:active { transform: translateY(4px); }
 .pilot-card .stars-line { margin-top: 10px; font-weight: 700; font-size: 20px; color: #FFE9A0; display: flex; gap: 6px; align-items: center; }
 .pilot-card .stars-line svg { width: 24px; height: 24px; }
@@ -728,8 +746,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .p-tabs .btn, .p-kids .btn { flex: 1; font-size: 18px; min-height: 64px; padding: 0 8px; }
 .p-tabs .btn.is-on, .p-kids .btn.is-on { background: var(--gold); box-shadow: 0 6px 0 var(--ink); }
 .p-kids { display: flex; gap: 8px; margin-bottom: 10px; }
-.p-kids .btn.kid-anagh.is-on { background: var(--orange); }
-.p-kids .btn.kid-bodhi.is-on { background: var(--cyan); }
+.p-kids .btn.kid-p1.is-on { background: var(--orange); }
+.p-kids .btn.kid-p2.is-on { background: var(--cyan); }
 .miss-scroll { max-height: 290px; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .miss-item .v { font-size: 20px; white-space: normal; line-height: 1.3; }
 .p-actions { display: flex; gap: 10px; margin-top: 12px; }
@@ -759,7 +777,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     <div class="s1-head">
       <div class="kicker">Space Academy</div>
       <h1 class="display s1-title">STAR SQUADRON</h1>
-      <div class="s1-sub">Tap your pilot to start</div>
+      <div class="s1-sub">Tap your name to start</div>
     </div>
     <div class="pilot-row" id="pilot-row"></div>
   </section>
@@ -794,7 +812,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     <div class="section-label">Level</div>
     <div class="choice-row" id="hg-tier"></div>
     <div class="lock-note" id="hg-note"></div>
-    <div class="s3-launch" style="padding-top:6px"><button class="btn btn-gold btn-lg" id="hg-launch">Launch!</button></div>
+    <div class="s3-launch" style="padding-top:6px"><button class="btn btn-ghost btn-lg" id="hg-games" type="button">Games</button><button class="btn btn-gold btn-lg" id="hg-launch">Launch!</button></div>
   </section>
 
   <!-- 5/6. Flight HUD (canvas does the flying) -->
@@ -889,7 +907,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
             <div class="p-kids" id="pp-kids"></div>
             <div class="miss-scroll"><div class="miss-list" id="pp-miss"></div></div>
             <div class="home-note">Home Tutor sync comes later. For now, use Export log.</div>
-            <div class="p-actions"><button class="btn btn-mint" id="pp-export">Export log (CSV)</button></div>
+            <div class="p-actions"><button class="btn btn-mint" id="pp-export" type="button">Export log (CSV)</button><button class="btn btn-mint" id="pp-export-sessions" type="button">Export sessions CSV</button></div>
           </div>
           <div id="pp-help-pane" style="display:none">
             <ul class="readme">
@@ -904,6 +922,172 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
       <div class="parent-done"><button class="btn btn-gold btn-lg" id="pp-done">Done</button></div>
     </div>
   </div>
+
+  <!-- Theme picker -->
+  <section class="screen theme-screen" id="scr-themes">
+    <button class="btn btn-icon btn-ghost corner-gear" data-gear aria-label="Parent controls" type="button"><svg viewBox="0 0 64 64" class="icon-svg"><use href="#i-gear"/></svg></button>
+    <button class="btn btn-ghost corner-back" id="themes-back" type="button">Back</button>
+    <div class="s1-head">
+      <div class="kicker">Choose a game</div>
+      <h1 class="display s1-title" style="font-size:64px">Pick a game</h1>
+      <div class="s1-sub" id="themes-hi">Tap a big picture</div>
+    </div>
+    <div class="theme-row">
+      <button type="button" class="theme-card" id="theme-squadron">
+        <span class="theme-art" aria-hidden="true">
+          <svg viewBox="0 0 320 220">
+            <rect width="320" height="220" rx="28" fill="#14083A"/>
+            <circle cx="40" cy="36" r="3" fill="#FFF8E7"/><circle cx="90" cy="24" r="2" fill="#FFF8E7"/><circle cx="150" cy="40" r="2.5" fill="#FFF8E7"/><circle cx="230" cy="28" r="3" fill="#FFF8E7"/><circle cx="280" cy="48" r="2" fill="#FFF8E7"/>
+            <circle cx="250" cy="150" r="48" fill="#2E8F9A"/>
+            <path d="M150 36 L118 92 L128 98 L146 70 Z" fill="#4DA3FF" stroke="#1A1040" stroke-width="3"/>
+            <path d="M150 36 L182 92 L172 98 L154 70 Z" fill="#4DA3FF" stroke="#1A1040" stroke-width="3"/>
+            <path d="M150 20 C160 20 166 40 168 70 L170 130 C170 146 160 168 150 176 C140 168 130 146 130 130 L132 70 C134 40 140 20 150 20 Z" fill="#3DFFF3" stroke="#1A1040" stroke-width="4"/>
+            <ellipse cx="150" cy="78" rx="8" ry="14" fill="#163A7A" stroke="#FFD029" stroke-width="2"/>
+          </svg>
+        </span>
+        <span class="theme-name">Star Squadron</span>
+        <span class="theme-blurb">Jets and stars</span>
+      </button>
+      <button type="button" class="theme-card" id="theme-sub">
+        <span class="theme-art" aria-hidden="true">
+          <svg viewBox="0 0 320 220">
+            <rect width="320" height="110" fill="#87D6FF"/>
+            <rect y="110" width="320" height="110" fill="#0A6A8A"/>
+            <path d="M0 110 Q40 96 80 110 T160 110 T240 110 T320 110 V124 H0 Z" fill="#3DFFF3"/>
+            <rect x="70" y="128" width="150" height="42" rx="21" fill="#FFD029" stroke="#1A1040" stroke-width="4"/>
+            <rect x="138" y="78" width="12" height="54" fill="#C8A15A" stroke="#1A1040" stroke-width="3"/>
+            <circle cx="144" cy="70" r="16" fill="#163A7A" stroke="#C8A15A" stroke-width="4"/>
+            <circle cx="210" cy="150" r="16" fill="#4DA3FF" stroke="#1A1040" stroke-width="4"/>
+            <path d="M40 170 q20 -16 40 0" fill="none" stroke="#FFF8E7" stroke-width="3"/>
+          </svg>
+        </span>
+        <span class="theme-name">Submarine Captain</span>
+        <span class="theme-blurb">Periscope and ships</span>
+      </button>
+      <button type="button" class="theme-card" id="theme-jungle">
+        <span class="theme-art" aria-hidden="true">
+          <svg viewBox="0 0 320 220">
+            <rect width="320" height="220" rx="28" fill="#8FE388"/>
+            <rect y="150" width="320" height="70" fill="#2E8B45"/>
+            <path d="M40 160 C40 90 90 80 90 160" fill="#1F7A38"/>
+            <path d="M70 160 C70 70 130 60 130 160" fill="#14632C"/>
+            <rect x="168" y="96" width="70" height="54" fill="#C4B08A" stroke="#1A1040" stroke-width="4"/>
+            <path d="M160 100 H246 L203 64 Z" fill="#8D6A45" stroke="#1A1040" stroke-width="4"/>
+            <path d="M250 40 V160" stroke="#7ED0F2" stroke-width="8"/>
+            <circle cx="60" cy="176" r="18" fill="#E07A00"/><circle cx="78" cy="176" r="18" fill="#E07A00"/>
+            <text x="200" y="132" font-size="32">🐅</text>
+          </svg>
+        </span>
+        <span class="theme-name">Jungle Commando</span>
+        <span class="theme-blurb">Help the animals</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Submarine Captain -->
+  <section class="screen sub-screen" id="scr-sub">
+    <div class="mini-hud">
+      <button class="btn btn-ghost" id="sub-back" type="button">Games</button>
+      <span class="hud-pill" id="sub-progress">1 / 10</span>
+      <span class="hud-pill"><svg viewBox="0 0 64 64" class="star-svg"><use href="#i-star"/></svg><span id="sub-stars">0</span></span>
+      <button class="btn btn-icon btn-ghost" data-gear aria-label="Parent controls" type="button"><svg viewBox="0 0 64 64" class="icon-svg"><use href="#i-gear"/></svg></button>
+    </div>
+    <div class="sub-stage">
+      <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="fish" aria-hidden="true">🐟</div>
+      <div class="fish fish-2" aria-hidden="true">🐠</div>
+      <button type="button" class="sonar-btn" id="btn-sonar" aria-label="Sonar ping">SONAR</button>
+      <div class="sonar-ring" id="sonar-ring" aria-hidden="true"></div>
+      <div class="depth" id="depth-meter">
+        <div class="depth-fill" id="depth-fill"></div>
+        <span id="depth-read">30 m</span>
+      </div>
+      <button type="button" class="periscope-btn" id="btn-periscope">PERISCOPE</button>
+      <div class="periscope" id="periscope">
+        <div class="lens"><div class="lens-view" id="lens-view"></div></div>
+      </div>
+      <div class="torpedo" id="torpedo" aria-hidden="true"></div>
+      <div class="glug" id="glug" aria-hidden="true">glug!</div>
+      <button type="button" class="dolphin-btn" id="dolphin-btn" hidden aria-label="Hear the word">
+        <svg viewBox="0 0 120 80" class="dolphin-svg"><ellipse cx="62" cy="44" rx="40" ry="18" fill="#7EE0FF" stroke="#1A1040" stroke-width="4"/><path d="M22 44 Q8 28 20 22 Q28 36 34 40" fill="#7EE0FF" stroke="#1A1040" stroke-width="3"/><path d="M78 30 Q90 8 96 28" fill="#7EE0FF" stroke="#1A1040" stroke-width="3"/><circle cx="92" cy="42" r="3" fill="#1A1040"/><path d="M100 46 Q112 50 104 58" fill="none" stroke="#1A1040" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="q-dock touch-scroll" id="sub-panel" data-ready="0"></div>
+  </section>
+
+  <!-- Jungle Commando -->
+  <section class="screen jung-screen" id="scr-jungle">
+    <div class="mini-hud">
+      <button class="btn btn-ghost" id="jung-back" type="button">Games</button>
+      <span class="hud-pill" id="jung-progress">1 / 10</span>
+      <span class="hud-pill"><svg viewBox="0 0 64 64" class="star-svg"><use href="#i-star"/></svg><span id="jung-stars">0</span></span>
+      <button class="btn btn-icon btn-ghost" data-gear aria-label="Parent controls" type="button"><svg viewBox="0 0 64 64" class="icon-svg"><use href="#i-gear"/></svg></button>
+    </div>
+    <div class="jung-stage">
+      <div class="jung-map" id="jung-map"></div>
+      <div class="croc-scene" id="croc-scene" hidden></div>
+      <div class="gadget-row">
+        <button type="button" class="gadget-btn" data-gadget="bins" aria-label="Binoculars">🔭</button>
+        <button type="button" class="gadget-btn" data-gadget="rope" aria-label="Rope swing">🪢</button>
+        <button type="button" class="gadget-btn" data-gadget="compass" aria-label="Compass">🧭</button>
+      </div>
+    </div>
+    <div class="q-dock touch-scroll" id="jung-panel" data-ready="0"></div>
+  </section>
+
+  <section class="screen break-screen" id="scr-break">
+    <div class="break-art" aria-hidden="true">
+      <svg viewBox="0 0 200 120"><circle cx="100" cy="70" r="40" fill="#FFD029" stroke="#1A1040" stroke-width="5"/><path d="M100 18 V34 M148 36 L136 48 M52 36 L64 48 M160 78 H144 M40 78 H56" stroke="#1A1040" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="64" r="4" fill="#1A1040"/><circle cx="114" cy="64" r="4" fill="#1A1040"/><path d="M88 82 Q100 94 112 82" fill="none" stroke="#1A1040" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+    <h1 class="display" id="break-line">Great job, take a break!</h1>
+    <p class="break-sub">Stretch, sip some water, and come back when you are ready.</p>
+    <button class="btn btn-gold btn-xl" id="break-ok" type="button" style="max-width:520px">See you soon!</button>
+  </section>
+
+  <div class="overlay" id="ov-trivia">
+    <div class="trivia-card touch-scroll">
+      <div class="trivia-emoji" id="trivia-emoji" aria-hidden="true">🌟</div>
+      <p id="trivia-fact"></p>
+      <button class="btn btn-gold btn-xl" id="trivia-ok" type="button">Awesome!</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-ready">
+    <div class="ready-card">
+      <div class="kicker" id="ready-kicker">Ready</div>
+      <h1 class="display" id="ready-title">Dive!</h1>
+      <div class="section-label">Mission</div>
+      <div class="choice-row" id="ready-mode"></div>
+      <div class="section-label">Level</div>
+      <div class="choice-row" id="ready-tier"></div>
+      <p class="ready-note" id="ready-note"></p>
+      <button class="btn btn-ghost" id="ready-back" type="button">Games</button>
+      <button class="btn btn-gold btn-xl" id="ready-go" type="button">Dive!</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-round">
+    <div class="small-card">
+      <h1 class="display" id="round-title">You did it!</h1>
+      <p id="round-detail"></p>
+      <p id="play-clear" hidden>Boss cleared!</p>
+      <div class="row">
+        <button type="button" class="btn btn-ghost btn-lg" id="btn-done">All done</button>
+        <button type="button" class="btn btn-gold btn-lg" id="btn-boss">Boss time!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-fact">
+    <div class="fact-card">
+      <div class="fact-emoji" id="fact-emoji" aria-hidden="true"></div>
+      <p id="fact-text"></p>
+      <button class="btn btn-gold btn-lg" id="fact-ok" type="button">Cool!</button>
+    </div>
+  </div>
+
+  <div id="cheer" class="cheer" hidden></div>
+  <div id="gadget" class="gadget" hidden></div>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -930,11 +1114,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const stamp = () => { const d = new Date(); return todayStr() + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
 
-/* ---------- kids (Anagh = ORANGE, Bodhi = CYAN) ---------- */
+/* ---------- players (p1 = orange, p2 = cyan). Names come from PLAYER_NAMES. ---------- */
+function playerName(id) { return (typeof PLAYER_NAMES !== 'undefined' && PLAYER_NAMES && PLAYER_NAMES[id]) || id; }
 const KIDS = [
-  { id: 'anagh', name: 'Anagh', letter: 'A', helm: ['#FFB347', '#E07A00'], body: '#FF8A3D', ear: '#E07A00', topper: 'flag', defaultJet: 'comet' },
-  { id: 'bodhi', name: 'Bodhi', letter: 'B', helm: ['#3DFFF3', '#1498B8'], body: '#4DA3FF', ear: '#1498B8', topper: 'arc', defaultJet: 'falcon' },
+  { id: 'p1', helm: ['#FFB347', '#E07A00'], body: '#FF8A3D', ear: '#E07A00', topper: 'flag', defaultJet: 'comet' },
+  { id: 'p2', helm: ['#3DFFF3', '#1498B8'], body: '#4DA3FF', ear: '#1498B8', topper: 'arc', defaultJet: 'falcon' },
 ];
+KIDS.forEach(k => Object.defineProperty(k, 'name', { get() { return playerName(k.id); }, enumerable: true }));
 const kidById = id => KIDS.find(k => k.id === id);
 
 /* ---------- jets ---------- */
@@ -1017,7 +1203,7 @@ ${top}
 <circle cx="80" cy="102" r="4" fill="#E8898A" opacity=".55"/><circle cx="120" cy="102" r="4" fill="#E8898A" opacity=".55"/>
 <path d="M70 80 Q80 70 96 74" fill="none" stroke="#8EC8FF" stroke-width="3" stroke-linecap="round" opacity=".75"/>
 <circle cx="100" cy="44" r="14" fill="#FFD029" stroke="#1A1040" stroke-width="3"/>
-<text x="100" y="51" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="18" fill="#1A1040">${kid.letter}</text></svg>`;
+<text x="100" y="51" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="18" fill="#1A1040">${esc(playerName(kid.id).slice(0, 1))}</text></svg>`;
 }
 
 /* ---------- canvas sprites (SVG rasterised once) ---------- */
@@ -1042,9 +1228,49 @@ function buildSprites() {
 /* ---------- save data (localStorage, per kid) ---------- */
 const SAVE_KEY = 'starSquadron.v1';
 const LOG_KEY = id => 'starSquadron.log.' + id;
+const SESS_KEY = id => 'starSquadron.sessions.' + id;
 const DEFAULT_SETTINGS = { lockMode: null, lockTier: null, briefings: true, timerMin: 10 };
+/* ?break=SECONDS shortens the play timer so a check can reach the break screen. */
+const BREAK_OVERRIDE_SEC = (() => {
+  try {
+    const v = new URLSearchParams(location.search).get('break');
+    if (v == null || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  } catch (e) { return null; }
+})();
+function migrateLegacyProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.kids) {
+        const legacy = Object.keys(s.kids).filter(k => k !== 'p1' && k !== 'p2').sort();
+        if (legacy.length) {
+          if (legacy[0] && s.kids.p1 == null) s.kids.p1 = s.kids[legacy[0]];
+          if (legacy[1] && s.kids.p2 == null) s.kids.p2 = s.kids[legacy[1]];
+          legacy.forEach(k => { delete s.kids[k]; });
+          localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        }
+      }
+    }
+    const logKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('starSquadron.log.') === 0 && k !== LOG_KEY('p1') && k !== LOG_KEY('p2')) logKeys.push(k);
+    }
+    logKeys.sort();
+    ['p1', 'p2'].forEach((id, i) => {
+      if (!logKeys[i]) return;
+      const nk = LOG_KEY(id);
+      if (!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(logKeys[i]));
+      localStorage.removeItem(logKeys[i]);
+    });
+  } catch (e) { console.warn('migrate', e); }
+}
 let SAVE = loadSave();
 function loadSave() {
+  migrateLegacyProgress();
   let s = {};
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { s = {}; }
   s.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
@@ -1058,7 +1284,11 @@ function loadSave() {
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { console.warn('save failed', e); } }
 function kidData(id) { return SAVE.kids[id]; }
 function usage(id) { const u = kidData(id).usage; if (u.day !== todayStr()) { u.day = todayStr(); u.ms = 0; } return u; }
-function timeLeftMs(id) { return Math.max(0, SAVE.settings.timerMin * 60000 - usage(id).ms); }
+function playLimitMs() {
+  if (BREAK_OVERRIDE_SEC != null) return Math.max(0, BREAK_OVERRIDE_SEC) * 1000;
+  return SAVE.settings.timerMin * 60000;
+}
+function timeLeftMs(id) { return Math.max(0, playLimitMs() - usage(id).ms); }
 function readLog(id) { try { return JSON.parse(localStorage.getItem(LOG_KEY(id))) || []; } catch (e) { return []; } }
 function appendLog(id, row) {
   const log = readLog(id); log.push(row); while (log.length > 5000) log.shift();
@@ -1128,33 +1358,142 @@ function unlockMedia(e) {
 ['pointerdown', 'touchend', 'click'].forEach(t => window.addEventListener(t, unlockMedia, { capture: true, passive: true }));
 
 /* ===================== Questions ===================== */
-const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
-function numChoices(ans, k, lo = 0, hi = 99) {
+const ONES_N = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const TEENS_N = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS_N = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+function numberName(n) {
+  n = Math.floor(Number(n));
+  if (n < 0) n = 0;
+  if (n < 10) return ONES_N[n];
+  if (n < 20) return TEENS_N[n - 10];
+  if (n === 100) return 'one hundred';
+  if (n > 100) return String(n);
+  const tens = Math.floor(n / 10), ones = n % 10;
+  return ones ? TENS_N[tens] + '-' + ONES_N[ones] : TENS_N[tens];
+}
+function numChoices(ans, k, lo = 0, hi = 100) {
   const set = new Set([ans]); const near = shuffle([-1, 1, -2, 2, -3, 3, 4, -4, 10, -10]);
-  for (const d of near) { if (set.size >= k) break; const v = ans + d; if (v >= lo && v <= hi) set.add(v); }
-  let g = 0; while (set.size < k && g++ < 50) set.add(rand(lo, Math.max(lo + k, hi > 50 ? ans + 5 : hi)));
+  for (const d of near) { if (set.size >= k) break; const v = ans + d; if (v >= lo && v <= hi && v !== ans) set.add(v); }
+  let g = 0; while (set.size < k && g++ < 60) { const v = rand(lo, hi); if (v !== ans) set.add(v); }
+  return shuffle([...set]).map(String);
+}
+function withBoth(ans, other, k, lo, hi) {
+  const set = new Set([ans, other]);
+  let g = 0;
+  while (set.size < k && g++ < 40) { const v = rand(lo, hi); if (!set.has(v)) set.add(v); }
   return shuffle([...set]).map(String);
 }
 let lastQ = '';
+function mathPack(c, k, partial) {
+  const ans = Number(partial.answer);
+  const prompt = partial.prompt;
+  const text = partial.text || (prompt + ' = ?');
+  return {
+    subject: 'math',
+    prompt: prompt,
+    text: text,
+    speak: partial.speak || text.replace('=', 'equals'),
+    answer: String(ans),
+    choice: String(ans),
+    options: (partial.options || numChoices(ans, k, 0, 100)).map(String),
+    log: (partial.log || text).replace('−', '-').replace('×', 'x'),
+    pictures: partial.pictures || null,
+  };
+}
+function picGroups(parts, op) { return { groups: parts, op: op }; }
 function mathQuestion(tier) {
-  const c = MATH_CURRICULUM[tier], k = c.choices || 3;
+  const c = MATH_CURRICULUM[tier] || MATH_CURRICULUM.cadet, k = c.choices || 3;
   if (c.custom && c.custom.length && Math.random() < (c.customChance || 0)) {
-    const q = pick(c.custom); return { subject: 'math', text: q.q, speak: q.say || q.q, answer: String(q.a), options: numChoices(Number(q.a), k), log: q.q };
+    const q = pick(c.custom);
+    const raw = String(q.q);
+    const text = /=/.test(raw) ? raw : (raw + ' = ?');
+    const prompt = text.replace(/\s*=\s*\??\s*$/, '');
+    return mathPack(c, k, { prompt: prompt, text: text, speak: q.say || text, answer: q.a, log: text });
   }
-  const t = pick(c.types), max = c.max || 10;
-  let text, speak, ans, a, b;
+  const t = pick(c.types);
+  const nameMax = c.nameMax != null ? c.nameMax : (c.max || 20);
+  const seqMax = c.seqMax != null ? c.seqMax : (c.max || 10);
+  const sumMax = c.sumMax != null ? c.sumMax : (tier === 'cadet' ? 10 : 20);
+  const countMax = c.countMax != null ? c.countMax : (tier === 'cadet' ? 10 : 20);
+  const timesMax = c.timesMax != null ? c.timesMax : (tier === 'cadet' ? 5 : 10);
+  let a, b, n, ans, prompt, speak, pictures, options;
   switch (t) {
-    case 'find': ans = rand(0, max); text = `Find ${ans}`; speak = `Find the number ${ans}`; break;
-    case 'plus1': a = rand(0, max - 1); ans = a + 1; text = `${a} + 1 = ?`; speak = `${a} plus 1`; break;
-    case 'plus2': a = rand(0, max - 2); ans = a + 2; text = `${a} + 2 = ?`; speak = `${a} plus 2`; break;
-    case 'add': a = rand(1, 9); b = rand(1, Math.min(9, max - a)); ans = a + b; text = `${a} + ${b} = ?`; speak = `${a} plus ${b}`; break;
-    case 'sub': a = rand(2, max); b = rand(1, Math.min(9, a)); ans = a - b; text = `${a} − ${b} = ?`; speak = `${a} minus ${b}`; break;
-    case 'missing': { const tot = rand(3, Math.min(max, 12)); a = rand(1, tot - 1); ans = tot - a; text = `${a} + ? = ${tot}`; speak = `${a} plus what makes ${tot}?`; break; }
-    case 'double': a = rand(1, c.maxDouble || 9); ans = a * 2; text = `${a} + ${a} = ?`; speak = `${a} plus ${a}. Double ${a}!`; break;
-    case 'plus10': a = rand(1, c.max10 || 10); ans = a + 10; text = `${a} + 10 = ?`; speak = `${a} plus 10`; break;
-    default: a = rand(1, 5); b = rand(1, 4); ans = a + b; text = `${a} + ${b} = ?`; speak = `${a} plus ${b}`;
+    case 'count': {
+      ans = rand(1, Math.max(1, countMax));
+      prompt = 'How many';
+      speak = 'How many stars?';
+      pictures = picGroups([{ emoji: '⭐', n: ans }], null);
+      break;
+    }
+    case 'numberName': {
+      ans = rand(0, nameMax);
+      prompt = numberName(ans);
+      speak = 'What number is ' + numberName(ans) + '?';
+      break;
+    }
+    case 'before': {
+      n = rand(1, Math.max(1, seqMax)); ans = n - 1;
+      prompt = 'before ' + n;
+      speak = 'What number comes before ' + n + '?';
+      break;
+    }
+    case 'after': {
+      n = rand(0, Math.max(0, seqMax - 1)); ans = n + 1;
+      prompt = 'after ' + n;
+      speak = 'What number comes after ' + n + '?';
+      break;
+    }
+    case 'between': {
+      ans = rand(1, Math.max(1, seqMax - 1));
+      prompt = 'between ' + (ans - 1) + ' and ' + (ans + 1);
+      speak = 'What number is between ' + (ans - 1) + ' and ' + (ans + 1) + '?';
+      break;
+    }
+    case 'compare': {
+      const hi = Math.max(5, tier === 'cadet' ? 10 : (tier === 'wingman' ? 50 : 100));
+      a = rand(0, hi); do { b = rand(0, hi); } while (b === a);
+      const bigger = Math.random() < 0.5;
+      ans = bigger ? Math.max(a, b) : Math.min(a, b);
+      prompt = (bigger ? 'bigger' : 'smaller') + ' of ' + a + ' or ' + b;
+      speak = 'Which is ' + (bigger ? 'bigger' : 'smaller') + ', ' + a + ' or ' + b + '?';
+      options = withBoth(ans, a + b - ans, k, 0, hi);
+      break;
+    }
+    case 'addPics': {
+      const cap = Math.min(20, sumMax);
+      a = rand(1, Math.max(1, cap - 1)); b = rand(1, cap - a); ans = a + b;
+      prompt = a + ' + ' + b;
+      speak = a + ' plus ' + b;
+      pictures = picGroups([{ emoji: '🍎', n: a }, { emoji: '🍎', n: b }], '+');
+      break;
+    }
+    case 'subPics': {
+      const cap = Math.min(20, sumMax);
+      a = rand(1, cap); b = rand(1, a); ans = a - b;
+      prompt = a + ' − ' + b;
+      speak = a + ' take away ' + b;
+      pictures = picGroups([{ emoji: '🍌', n: a }], '−');
+      pictures.take = b;
+      break;
+    }
+    case 'times2': {
+      a = rand(1, Math.max(1, timesMax)); ans = a * 2;
+      prompt = '2 × ' + a;
+      speak = '2 times ' + a;
+      pictures = picGroups([{ emoji: '🍪', n: a }, { emoji: '🍪', n: a }], '×');
+      break;
+    }
+    case 'find': ans = rand(0, c.max || 10); prompt = 'Find ' + ans; speak = 'Find the number ' + ans; break;
+    case 'plus1': a = rand(0, (c.max || 10) - 1); ans = a + 1; prompt = a + ' + 1'; speak = a + ' plus 1'; break;
+    case 'plus2': a = rand(0, Math.max(0, (c.max || 10) - 2)); ans = a + 2; prompt = a + ' + 2'; speak = a + ' plus 2'; break;
+    case 'add': a = rand(1, 9); b = rand(1, Math.min(9, (c.max || 15) - a)); ans = a + b; prompt = a + ' + ' + b; speak = a + ' plus ' + b; break;
+    case 'sub': a = rand(2, c.max || 15); b = rand(1, Math.min(9, a)); ans = a - b; prompt = a + ' − ' + b; speak = a + ' minus ' + b; break;
+    case 'missing': { const tot = rand(3, Math.min(c.max || 12, 12)); a = rand(1, tot - 1); ans = tot - a; prompt = a + ' + ?  makes ' + tot; speak = a + ' plus what makes ' + tot + '?'; break; }
+    case 'double': a = rand(1, c.maxDouble || 9); ans = a * 2; prompt = a + ' + ' + a; speak = a + ' plus ' + a; break;
+    case 'plus10': a = rand(1, c.max10 || 10); ans = a + 10; prompt = a + ' + 10'; speak = a + ' plus 10'; break;
+    default: a = rand(1, 5); b = rand(1, 4); ans = a + b; prompt = a + ' + ' + b; speak = a + ' plus ' + b;
   }
-  return { subject: 'math', text, speak, answer: String(ans), options: numChoices(ans, k, 0, t === 'find' ? max : 99), log: text.replace('−', '-') };
+  return mathPack(c, k, { prompt: prompt, speak: speak, answer: ans, pictures: pictures, options: options });
 }
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 function misspell(w) {
@@ -1173,14 +1512,38 @@ function spellQuestion(tier) {
   const list = SPELLING_CURRICULUM[tier] || SPELLING_CURRICULUM.cadet;
   const k = (MATH_CURRICULUM[tier] && MATH_CURRICULUM[tier].choices) || 3;
   const [word, emoji, clue, wrong] = pick(list);
-  if (tier === 'cadet') {
-    const mid = word[1], opts = shuffle([mid, ...shuffle(VOWELS.filter(v => v !== mid)).slice(0, Math.min(k, 3) - 1)]);
-    return { subject: 'spelling', text: `<span class="emoji">${emoji}</span> ${word[0]} _ ${word.slice(2)}`, speak: `Which letter is missing? ${word.toLowerCase()}. ${clue}`,
-      answer: mid, options: opts, log: `${word[0]}_${word.slice(2)} (${word})`, word };
+  let letters = word.split('');
+  if (letters.length > 1) {
+    let guard = 0;
+    do { letters = shuffle(word.split('')); } while (letters.join('') === word && guard++ < 8);
   }
-  const wrongs = (wrong && wrong.length ? shuffle(wrong) : misspell(word)).slice(0, k - 1);
-  return { subject: 'spelling', text: `<span class="emoji">${emoji}</span> Spell it: ${'_ '.repeat(word.length).trim()}`, speak: `Spell ${word.toLowerCase()}. ${clue}`,
-    answer: word, options: shuffle([word, ...wrongs]), log: `Spell ${word}`, word };
+  const hint = word.split('').join(', ');
+  const base = {
+    subject: 'spelling', word: word, emoji: emoji, letters: letters, clue: clue || '',
+    hint: hint, answer: word, log: 'Spell ' + word,
+    speak: 'The word is ' + word.toLowerCase() + '. ' + (clue || ''),
+  };
+  if (tier === 'cadet' && word.length >= 3) {
+    const mid = word[1];
+    const opts = shuffle([mid, ...shuffle(VOWELS.filter(v => v !== mid)).slice(0, Math.min(k, 4) - 1)]);
+    return Object.assign(base, {
+      text: '<span class="emoji">' + emoji + '</span> ' + word[0] + ' _ ' + word.slice(2),
+      choice: mid, options: opts,
+    });
+  }
+  let wrongs = (wrong && wrong.length ? shuffle(wrong) : misspell(word)).filter(w => w && w !== word);
+  let guard = 0;
+  while (wrongs.length < k - 1 && guard++ < 30) {
+    const guess = word.split('');
+    guess[rand(0, guess.length - 1)] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[rand(0, 25)];
+    const g = guess.join('');
+    if (g !== word && wrongs.indexOf(g) < 0) wrongs.push(g);
+  }
+  wrongs = wrongs.slice(0, k - 1);
+  return Object.assign(base, {
+    text: '<span class="emoji">' + emoji + '</span> Spell it',
+    choice: word, options: shuffle([word, ...wrongs]),
+  });
 }
 function makeQuestion(mode, tier) {
   let q, g = 0;
@@ -1197,10 +1560,10 @@ function effectiveTier() { return SAVE.settings.lockTier || UI.tier; }
 
 function renderPilots() {
   $('#pilot-row').innerHTML = KIDS.map(k => `<div class="pilot-card ${k.id}" data-kid="${k.id}" role="button" aria-label="${k.name}">
-    <div class="avatar-wrap">${avatarSVG(k)}</div><h2 class="display">${k.name}</h2><div class="role">Pilot</div>
+    <div class="avatar-wrap">${avatarSVG(k)}</div><h2 class="display">${esc(k.name)}</h2><div class="role">Player</div>
     <div class="stars-line">${STAR_USE}<span>${kidData(k.id).stars} stars</span></div>
-    <div class="btn">Tap to fly</div></div>`).join('');
-  $$('#pilot-row .pilot-card').forEach(el => el.addEventListener('click', () => { AudioFX.tap(); startCheckin(el.dataset.kid); }));
+    <div class="btn">Let's play</div></div>`).join('');
+  $$('#pilot-row .pilot-card').forEach(el => el.addEventListener('click', () => { AudioFX.tap(); openThemes(el.dataset.kid); }));
 }
 
 /* ----- check-in: random single-digit + or − (answer 0..9, never negative) ----- */
@@ -1217,7 +1580,7 @@ function startCheckin(id) {
 }
 function sayCheckin() { Voice.say(`Hi ${kidById(UI.kid).name}! What is ${CI.a} ${CI.op === '+' ? 'plus' : 'minus'} ${CI.b}?`); }
 $('#ci-speak').addEventListener('click', sayCheckin);
-$('#ci-back').addEventListener('click', () => { Voice.stop(); goStart(); });
+$('#ci-back').addEventListener('click', () => { Voice.stop(); if (UI.kid) openThemes(UI.kid); else goStart(); });
 $('#ci-pad').addEventListener('click', e => {
   const t = e.target.closest('.num-tile'); if (!t || !CI) return;
   const n = Number(t.dataset.n);
@@ -1267,6 +1630,7 @@ $('#hg-mode').addEventListener('click', e => { const b = e.target.closest('.btn'
 $('#hg-tier').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; AudioFX.tap(); UI.tier = b.dataset.v; kidData(UI.kid).tier = UI.tier; save(); renderHangar(); });
 $('#hg-chip').addEventListener('click', () => { AudioFX.tap(); UI.hangarBriefed = false; goStart(); });
 $('#hg-launch').addEventListener('click', () => { if (timeLeftMs(UI.kid) <= 0) return; AudioFX.tap(); startMission(); });
+$('#hg-games').addEventListener('click', () => { AudioFX.tap(); openThemes(UI.kid); });
 
 /* ----- briefings (Read Me cards) ----- */
 const ART = {
@@ -1343,7 +1707,7 @@ $('#gt-cancel').addEventListener('click', () => closeGate(false));
 $$('[data-gear]').forEach(b => b.addEventListener('click', () => { AudioFX.tap(); openGate(); }));
 
 /* ----- parent panel ----- */
-let ppKid = 'anagh', ppTab = 'miss';
+let ppKid = 'p1', ppTab = 'miss';
 function openParent() { ppKid = UI.kid || ppKid; setPaused(true, 'parent'); renderParent(); $('#ov-parent').classList.add('on'); }
 function closeParent() { $('#ov-parent').classList.remove('on'); setPaused(false, 'parent'); if (UI.kid && $('#scr-hangar').classList.contains('on')) renderHangar(); }
 function segHTML(opts, cur) { return opts.map(([v, l]) => `<button class="btn ${String(cur) === String(v) ? 'is-on' : ''}" data-v="${v}">${l}</button>`).join(''); }
@@ -1362,7 +1726,7 @@ function renderParent() {
   $('#pp-miss').innerHTML = item('Pilot', esc(kidById(ppKid).name) + (lm.date ? ` <span style="font-size:15px;color:#6A5A90">· last flight ${esc(lm.date)}</span>` : ''))
     + item('Math', lm.math.length ? lm.math.map(esc).join(' · ') : '<span style="color:#6A5A90">Nothing missed</span>')
     + item('Spelling', lm.spelling.length ? lm.spelling.map(esc).join(' · ') : '<span style="color:#6A5A90">Nothing missed</span>');
-  $('#pp-export').textContent = `Export ${kidById(ppKid).name}'s log (CSV)`;
+  $('#pp-export').textContent = `Export ${playerName(ppKid)}'s log (CSV)`;
   $('#pp-tab-miss').classList.toggle('is-on', ppTab === 'miss'); $('#pp-tab-help').classList.toggle('is-on', ppTab === 'help');
   $('#pp-miss-pane').style.display = ppTab === 'miss' ? 'flex' : 'none'; $('#pp-help-pane').style.display = ppTab === 'help' ? 'block' : 'none';
 }
@@ -1377,19 +1741,66 @@ $('#pp-tab-help').addEventListener('click', () => { ppTab = 'help'; renderParent
 $('#pp-x').addEventListener('click', closeParent);
 $('#pp-done').addEventListener('click', closeParent);
 $('#pp-export').addEventListener('click', () => exportCSV(ppKid));
+$('#pp-export-sessions').addEventListener('click', () => exportSessionsCSV(ppKid));
 function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-async function exportCSV(id) {
-  const rows = [['date', 'child', 'mode', 'tier', 'question', 'given_answer', 'correct']];
-  for (const r of readLog(id)) rows.push([r[0], kidById(id).name, r[1], r[2], r[3], r[4], r[5] ? 'TRUE' : 'FALSE']);
-  const csv = rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  const name = `star-squadron-${id}-${todayStr()}.csv`;
+function csvAlwaysQuoted(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+const SESSION_FIELDS = ['date', 'child', 'duration_min', 'questions', 'correct_first_try', 'stars', 'missed_math', 'missed_spelling', 'source', 'mode', 'tier', 'boss_cleared', 'game'];
+/* One small builder. A later uploader can call this and send the object. */
+function buildSessionSummary(play) {
+  const missedMath = Array.isArray(play.missed_math) ? play.missed_math.join(' | ') : String(play.missed_math || '');
+  const missedSpelling = Array.isArray(play.missed_spelling) ? play.missed_spelling.join(' | ') : String(play.missed_spelling || '');
+  const boss = play.boss_cleared === 'Y' || play.boss_cleared === true ? 'Y' : 'N';
+  return {
+    date: play.date || todayStr(),
+    child: play.child,
+    duration_min: play.duration_min,
+    questions: play.questions,
+    correct_first_try: play.correct_first_try,
+    stars: play.stars,
+    missed_math: missedMath,
+    missed_spelling: missedSpelling,
+    source: 'export',
+    mode: play.mode,
+    tier: play.tier,
+    boss_cleared: boss,
+    game: play.game,
+  };
+}
+function readSessions(id) { try { return JSON.parse(localStorage.getItem(SESS_KEY(id))) || []; } catch (e) { return []; } }
+function recordSession(play) {
+  const row = buildSessionSummary(play);
+  const all = readSessions(row.child);
+  all.push(row);
+  while (all.length > 1000) all.shift();
+  try { localStorage.setItem(SESS_KEY(row.child), JSON.stringify(all)); } catch (e) { console.warn('session save', e); }
+  return row;
+}
+function sessionsToCSV(id) {
+  const lines = [SESSION_FIELDS.join(',')];
+  for (const s of readSessions(id)) {
+    lines.push(SESSION_FIELDS.map(h => (h === 'missed_math' || h === 'missed_spelling') ? csvAlwaysQuoted(s[h]) : csvCell(s[h])).join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+async function downloadCSV(name, csv) {
   const blob = new Blob([csv], { type: 'text/csv' });
-  try { // iPad: share sheet lets the parent save to Files / OneDrive
+  try {
     const file = new File([blob], name, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function exportCSV(id) {
+  const rows = [['date', 'child', 'mode', 'tier', 'question', 'given_answer', 'correct', 'game']];
+  for (const r of readLog(id)) rows.push([r[0], id, r[1], r[2], r[3], r[4], r[5] ? 'TRUE' : 'FALSE', r[6] || 'squadron']);
+  const csv = rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const name = `star-squadron-${id}-${todayStr()}.csv`;
+  await downloadCSV(name, csv);
+}
+async function exportSessionsCSV(id) {
+  const name = `star-sessions-${id}-${todayStr()}.csv`;
+  await downloadCSV(name, sessionsToCSV(id));
 }
 
 /* ===================== Flight (canvas) ===================== */
@@ -1414,7 +1825,7 @@ function resetFlight() {
   G.player = { x: W / 2, y: 690, tx: W / 2, ty: 690, inv: 0, shield: false, twin: false, turbo: 0, jet: UI.jet };
   $('#boss-ui').classList.remove('on'); updateHUD(); renderStreak();
 }
-function updateHUD() { $('#hud-stars').textContent = kidData(UI.kid || 'anagh').stars; }
+function updateHUD() { $('#hud-stars').textContent = kidData(UI.kid || 'p1').stars; }
 function renderStreak() {
   const n = Math.min(G.streak, 5);
   $('#hud-streak').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="pip ${i < n ? 'on' : ''}" ${i >= 3 ? 'style="width:12px;height:12px"' : ''}></span>`).join('');
@@ -1427,7 +1838,7 @@ $('#hud-pause').addEventListener('click', () => {
   $('#ov-pause').classList.add('on');
 });
 $('#pz-resume').addEventListener('click', () => { $('#ov-pause').classList.remove('on'); setPaused(false, 'pause'); });
-$('#pz-quit').addEventListener('click', () => { $('#ov-pause').classList.remove('on'); endFlight(); enterHangar(); });
+$('#pz-quit').addEventListener('click', () => { $('#ov-pause').classList.remove('on'); commitSquadronSession(); endFlight(); enterHangar(); });
 function endFlight() { G.token++; G.active = false; G.timers = []; G.pauses.clear(); $('#ov-brief').classList.remove('on'); briefResolve = null; Voice.stop(); save(); }
 
 function addStars(n, x, y) {
@@ -1440,7 +1851,8 @@ function burst(x, y, color, n = 18, sp = 260) {
 
 /* ----- mission flow: patrol → 3 quiz waves → Ace boss → debrief ----- */
 async function startMission() {
-  resetFlight(); G.active = true; show('scr-play'); usage(UI.kid);
+  resetFlight(); G.startedAt = Date.now(); G.sessionLogged = false; G.bossBeaten = false; UI.game = 'squadron';
+  G.active = true; show('scr-play'); usage(UI.kid);
   const tok = G.token, ok = () => tok === G.token;
   setQText('Get ready, pilot!');
   await brief('patrol'); if (!ok()) return;
@@ -1459,7 +1871,7 @@ async function startMission() {
   await gsleep(1.2); if (!ok()) return;
   while (G.boss.hearts > 0) { await askQuestion('boss'); if (!ok()) return; G.boss.hearts--; renderHearts(); G.boss.flash = 0.4; if (G.boss.hearts > 0) await gsleep(0.8); if (!ok()) return; }
   AudioFX.fanfare(); burst(G.boss.x, G.boss.y, '#FFD029', 60, 420); burst(G.boss.x, G.boss.y, '#C9A0FF', 40, 300);
-  addStars(GAME_TUNING.stars.boss, G.boss.x, G.boss.y); G.boss = null; $('#boss-ui').classList.remove('on');
+  addStars(GAME_TUNING.stars.boss, G.boss.x, G.boss.y); G.bossBeaten = true; G.boss = null; $('#boss-ui').classList.remove('on');
   banner('Golden Star! You beat the Ace!', 'You beat the Ace Pilot! Golden star!');
   G.phase = 'between'; await gsleep(2.4); if (!ok()) return;
   finishMission(false);
@@ -1476,17 +1888,17 @@ function askQuestion(kind) {
     if (kind === 'wave') {
       G.enemies = q.options.map((label, i) => {
         const bx = W * (i + 1) / (n + 1);
-        return { label, correct: label === q.answer, bx, x: bx, y: -180 - i * 30, ty: 250, state: 'enter', hits: 0, lastHit: 0, wob: 0, kind: 'jet' };
+        return { label, correct: label === (q.choice != null ? q.choice : q.answer), bx, x: bx, y: -180 - i * 30, ty: 250, state: 'enter', hits: 0, lastHit: 0, wob: 0, kind: 'jet' };
       });
     } else {
       const gap = 150;
-      G.enemies = q.options.map((label, i) => ({ label, correct: label === q.answer, off: (i - (n - 1) / 2) * gap, x: W / 2, y: 560, state: 'idle', hits: 0, lastHit: 0, wob: 0, kind: 'badge', scale: 0 }));
+      G.enemies = q.options.map((label, i) => ({ label, correct: label === (q.choice != null ? q.choice : q.answer), off: (i - (n - 1) / 2) * gap, x: W / 2, y: 560, state: 'idle', hits: 0, lastHit: 0, wob: 0, kind: 'badge', scale: 0 }));
     }
   });
 }
 function answer(e) {
   const q = G.q; if (!q || e.state === 'wrong' || e.state === 'die') return;
-  appendLog(UI.kid, [stamp(), q.subject, q.tier, q.log, e.label, e.correct ? 1 : 0]);
+  appendLog(UI.kid, [stamp(), q.subject, q.tier, q.log, e.label, e.correct ? 1 : 0, UI.game || 'squadron']);
   if (e.correct) {
     if (q.firstTry) G.firstTry++;
     G.streak++; renderStreak(); kidData(UI.kid).bestStreak = Math.max(kidData(UI.kid).bestStreak, G.streak);
@@ -1509,7 +1921,40 @@ function powerUps() {
   if (G.streak === 3) { p.twin = true; AudioFX.power(); banner('3 in a row! Twin Lasers unlocked!', 'Twin lasers!'); }
   if (G.streak > 0 && G.streak % 5 === 0) { p.shield = true; p.turbo = 10; p.twin = true; AudioFX.power(); banner('5 in a row! Plasma Shield + Turbo!', 'Shield and turbo!'); }
 }
+function commitSquadronSession() {
+  if (!UI.kid || !G.startedAt || G.sessionLogged) return;
+  G.sessionLogged = true;
+  const d = kidData(UI.kid);
+  d.lastMissed = { date: todayStr(), math: G.missed.math.slice(), spelling: G.missed.spelling.slice() };
+  recordSession({
+    child: UI.kid,
+    duration_min: Math.round((Date.now() - G.startedAt) / 6000) / 10,
+    questions: G.asked,
+    correct_first_try: G.firstTry,
+    stars: G.sessionStars,
+    missed_math: G.missed.math.slice(),
+    missed_spelling: G.missed.spelling.slice(),
+    mode: effectiveMode(),
+    tier: effectiveTier(),
+    boss_cleared: G.bossBeaten ? 'Y' : 'N',
+    game: 'squadron',
+  });
+}
+function showBreak() {
+  if (UI.onBreak) return;
+  UI.onBreak = true;
+  $$('.overlay').forEach(o => o.classList.remove('on'));
+  Voice.stop();
+  if (G.active) commitSquadronSession();
+  if (typeof endThemePlay === 'function') endThemePlay('break');
+  if (G.active) endFlight();
+  show('scr-break');
+  const line = $('#break-line');
+  if (line) line.textContent = 'Great job, take a break!';
+  Voice.say('Great job, take a break!');
+}
 function finishMission(timeUp) {
+  commitSquadronSession();
   const d = kidData(UI.kid), before = unlockedJets(d.stars - G.sessionStars);
   d.missions++;
   if (G.missed.math.length || G.missed.spelling.length || G.asked) d.lastMissed = { date: todayStr(), math: G.missed.math.slice(), spelling: G.missed.spelling.slice() };
@@ -1551,7 +1996,7 @@ function update(dt) {
   for (const tm of G.timers.slice()) { tm.t -= dt; if (tm.t <= 0) { G.timers.splice(G.timers.indexOf(tm), 1); tm.r(); } }
   // session timer (counts flying time only)
   const u = usage(UI.kid); u.ms += dt * 1000;
-  if (u.ms >= SAVE.settings.timerMin * 60000 && !G.timeUp) { G.timeUp = true; finishMission(true); return; }
+  if (u.ms >= playLimitMs() && !UI.onBreak) { G.timeUp = true; showBreak(); return; }
   if (G.t - (G.lastSave || 0) > 5) { G.lastSave = G.t; save(); }
   if (G.phase === 'patrol') { G.patrolLeft = Math.max(0, G.patrolLeft - dt); const sec = Math.ceil(G.patrolLeft); if (sec !== G.patrolSec) { G.patrolSec = sec; setQText(`Patrol! Dodge rocks, grab stars · ${sec}`, 'Dodge the space rocks! Blast the yellow drones and grab stars.'); } }
   const p = G.player, minY = G.boss ? 680 : 470;
@@ -1642,7 +2087,7 @@ function drawBadge(e, x, y, big) {
   if (e.state === 'wrong') { ctx.strokeStyle = '#FF4D6A'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 16, y - 16); ctx.lineTo(x + 16, y + 16); ctx.moveTo(x + 16, y - 16); ctx.lineTo(x - 16, y + 16); ctx.stroke(); }
   ctx.restore();
 }
-function getComputedAccent() { return UI.kid === 'anagh' ? '#FF8A3D' : '#3DFFF3'; }
+function getComputedAccent() { return UI.kid === 'p1' ? '#FF8A3D' : '#3DFFF3'; }
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   // starfield
@@ -1695,7 +2140,7 @@ function fit() {
 window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 // iOS: block pinch / double-tap zoom and rubber-band scrolling
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
-document.addEventListener('touchmove', e => { if (!e.target.closest('.miss-scroll')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.miss-scroll, .touch-scroll')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.active && !paused()) $('#hud-pause').click(); save(); });
@@ -1707,7 +2152,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fo
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW register failed', e)));
 }
-window.__sq = { G, UI, SAVE, CI: () => CI }; // test hook (harmless)
+window.__sq = { G, UI, SAVE, CI: () => CI, buildSessionSummary, playerName }; // test hook (harmless)
 </script>
+<script src="themes.js"></script>
 </body>
 </html>
