@@ -151,8 +151,10 @@ async function main() {
   await page.click('[data-kid="p1"]');
   await page.waitForSelector('#scr-themes.on');
   await shot(page, 'theme-picker.png');
-  const cards = await page.locator('.theme-name').allTextContents();
-  assert(cards.join('|') === 'Star Squadron|Submarine Captain|Jungle Commando', 'cards ' + cards.join('|'));
+  const visibleCards = await page.locator('.theme-card:visible .theme-name').allTextContents();
+  assert(visibleCards.join('|') === 'Star Squadron|Jungle Fruit Drop', 'cards ' + visibleCards.join('|'));
+  assert(await page.locator('#theme-sub:visible, #theme-jungle:visible').count() === 0, 'parked games are not on the picker');
+  assert(await page.locator('#scr-sub, #scr-jungle').count() === 2, 'parked game screens stay in the page');
 
   await page.click('#theme-squadron');
   await page.waitForSelector('#scr-checkin.on');
@@ -163,50 +165,27 @@ async function main() {
   await page.click('#ci-back');
   await page.waitForSelector('#scr-themes.on');
 
-  await page.click('#theme-sub');
-  await page.waitForSelector('#ov-trivia.on');
-  const fact1 = (await page.textContent('#trivia-fact')).trim();
-  const emoji1 = (await page.textContent('#trivia-emoji')).trim();
-  const id1 = await page.getAttribute('#ov-trivia', 'data-id');
-  assert(fact1.length > 20 && emoji1.length > 0, 'trivia popup empty');
-  const known = await page.evaluate(id => window.__trivia.loadBank().then(fs => fs.some(f => f.id === id && f.fact)), id1);
-  assert(known, 'trivia id not from bank ' + id1);
-  await page.click('#trivia-ok');
-  await page.waitForSelector('#ov-ready.on');
-  await page.click('#ready-go');
-  await page.click('#btn-periscope');
-  await page.waitForSelector('#sub-panel[data-ready="1"]');
-  await shot(page, 'submarine.png');
-
-  await playBlock(page, '#sub-panel', 10, true);
-  await page.waitForSelector('#btn-boss', { state: 'visible', timeout: 15000 });
-  await page.click('#btn-boss');
-  await playBlock(page, '#sub-panel', 5, false);
-  await page.waitForSelector('#play-clear', { state: 'visible', timeout: 15000 });
-
-  await page.click('#btn-done');
+  // a saved last theme of a parked game must land on the picker, not in that game
+  await page.evaluate(() => { kidData('p1').lastTheme = 'submarine'; kidData('p1').theme = 'commando'; save(); });
+  await page.click('#themes-back');
+  await page.click('[data-kid="p1"]');
   await page.waitForSelector('#scr-themes.on');
-  await page.click('#theme-jungle');
-  await page.waitForSelector('#ov-trivia.on');
-  const id2 = await page.getAttribute('#ov-trivia', 'data-id');
-  assert(id2 && id2 !== id1, 'trivia repeated for the same player ' + id1 + ' ' + id2);
-  await page.click('#trivia-ok');
-  await page.waitForSelector('#ov-ready.on');
-  await page.click('#ready-mode [data-v="spelling"]');
-  await page.click('#ready-go');
-  await page.waitForSelector('#jung-panel[data-ready="1"]');
-  await shot(page, 'jungle.png');
-  const animal = await page.textContent('#actor-animal');
-  assert(animal && animal.trim().length > 0, 'no animal on the path');
+  assert(await page.locator('#scr-sub.on, #scr-jungle.on').count() === 0, 'parked last theme opened a hidden game');
+  assert((await page.locator('.theme-card:visible .theme-name').allTextContents()).join('|') === 'Star Squadron|Jungle Fruit Drop', 'last-theme fallback cards');
 
-  await playBlock(page, '#jung-panel', 10, false);
-  await page.waitForSelector('#btn-boss', { state: 'visible', timeout: 15000 });
-  await page.click('#btn-boss');
-  const croc = await page.textContent('.croc-hi');
-  assert(croc && croc.toLowerCase().includes('happy'), 'crocodile line ' + croc);
-  await playBlock(page, '#jung-panel', 5, false);
-  await page.waitForSelector('#play-clear', { state: 'visible', timeout: 15000 });
-
+  // past Submarine / Commando rows must still export (those games are only off the picker)
+  await page.evaluate(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const sess = [
+      { date: today, child: 'p1', duration_min: 6.4, questions: 15, correct_first_try: 14, stars: 14, missed_math: '3 + 4 = ? | 2 + 2 = ?', missed_spelling: '', source: 'export', mode: 'math', tier: 'cadet', boss_cleared: 'Y', game: 'submarine' },
+      { date: today, child: 'p1', duration_min: 5.1, questions: 15, correct_first_try: 15, stars: 15, missed_math: '', missed_spelling: '', source: 'export', mode: 'spelling', tier: 'cadet', boss_cleared: 'Y', game: 'commando' },
+    ];
+    localStorage.setItem('starSquadron.sessions.p1', JSON.stringify(sess));
+    localStorage.setItem('starSquadron.log.p1', JSON.stringify([
+      [today + ' 10:00:00', 'math', 'cadet', '3 + 4 = ?', '7', 1, 'submarine'],
+      [today + ' 10:00:20', 'spelling', 'cadet', 'CAT', 'CAT', 1, 'commando'],
+    ]));
+  });
   const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('starSquadron.sessions.p1')));
   assert(Array.isArray(sessions) && sessions.length === 2, 'sessions ' + JSON.stringify(sessions));
   assert(sessions[0].game === 'submarine' && sessions[0].boss_cleared === 'Y', 'sub session ' + JSON.stringify(sessions[0]));
@@ -216,8 +195,6 @@ async function main() {
   assert(sessions[1].game === 'commando' && sessions[1].boss_cleared === 'Y' && sessions[1].mode === 'spelling', 'jungle session ' + JSON.stringify(sessions[1]));
   assert(sessions[1].questions === 15 && sessions[1].correct_first_try === 15, 'jungle counts');
 
-  await page.click('#btn-done');
-  await page.waitForSelector('#scr-themes.on');
   await page.click('#scr-themes [data-gear]');
   await page.waitForSelector('#ov-gate.on');
   await page.click('#gt-pad [data-n="8"]');
@@ -261,15 +238,16 @@ async function main() {
   page2.on('pageerror', err => console.log('PAGEERROR2', err.message));
   await page2.goto(base + '/index.html?break=2&fast=1', { waitUntil: 'domcontentloaded' });
   await page2.click('[data-kid="p1"]');
-  await page2.click('#theme-sub');
-  await page2.waitForSelector('#ov-trivia.on');
-  await page2.click('#trivia-ok');
-  await page2.click('#ready-go');
+  await page2.evaluate(() => { const f = __fd.fd('p1'); f.seen = { 1: true, 2: true, 3: true, 4: true }; save(); });
+  await page2.click('#theme-fruit');
+  await page2.waitForSelector('#scr-fd-map.on');
+  await page2.click('#fd-play');
   await page2.waitForSelector('#scr-break.on', { timeout: 10000 });
   const breakText = (await page2.textContent('#break-line')).trim();
   assert(breakText === 'Great job, take a break!', 'break text ' + breakText);
   await shot(page2, 'break-screen.png');
   console.log('break screen ok');
+
   await browser.close();
   console.log('ALL CHECKS PASSED');
 }

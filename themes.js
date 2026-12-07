@@ -87,6 +87,13 @@
   function dead() { return UI.onBreak || theme.token !== theme.my; }
   function starsLine() { return kidData(UI.kid).stars; }
 
+  const PARKED_THEMES = { submarine: 1, commando: 1, sub: 1, jungle: 1, trail: 1 };
+  function isParkedTheme(name) { return !!PARKED_THEMES[String(name || '').toLowerCase()]; }
+  function savedLastTheme(id) {
+    const d = id && typeof kidData === 'function' ? kidData(id) : null;
+    const s = typeof SAVE !== 'undefined' ? SAVE : {};
+    return (d && (d.lastTheme || d.theme || d.lastGame)) || (s.settings && s.settings.lastTheme) || s.lastTheme || null;
+  }
   function openThemes(id) {
     if (!id) return goStart();
     UI.kid = id;
@@ -95,6 +102,9 @@
     const hi = $('#themes-hi');
     if (hi) hi.textContent = playerName(id) + ', tap a big picture';
     show('scr-themes');
+    // Submarine Captain and Jungle Commando are off the picker. A saved last theme for either of them (or Trail) stays here.
+    const last = savedLastTheme(id);
+    if (last && isParkedTheme(last)) return;
   }
   window.openThemes = openThemes;
 
