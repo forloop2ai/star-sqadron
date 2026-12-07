@@ -7,9 +7,10 @@
 
 .theme-screen.on { flex-direction: column; align-items: center; padding-top: 18px; }
 #themes-back { left: 24px; right: auto; }
-.theme-row { display: flex; gap: 18px; margin-top: 12px; padding: 0 24px; width: 100%; justify-content: center; }
+.theme-row { display: flex; gap: 36px; margin-top: 18px; padding: 0 24px; width: 100%; justify-content: center; }
+.theme-card.parked { display: none !important; }
 .theme-card {
-  width: 360px; height: 520px; padding: 16px 16px 18px;
+  width: 360px; height: 500px; padding: 18px 18px 22px;
   border-radius: 32px; border: 5px solid var(--ink);
   background: linear-gradient(180deg, #3A2480, #24185C);
   box-shadow: 0 10px 0 var(--ink);
@@ -17,10 +18,10 @@
   color: var(--cream); cursor: pointer;
 }
 .theme-card:active { transform: translateY(4px); box-shadow: 0 6px 0 var(--ink); }
-.theme-art { width: 100%; height: 250px; border-radius: 24px; overflow: hidden; border: 4px solid var(--ink); background: #0B3A5C; }
+.theme-art { width: 100%; height: 240px; border-radius: 24px; overflow: hidden; border: 4px solid var(--ink); background: #0B3A5C; }
 .theme-art svg { width: 100%; height: 100%; display: block; }
 .theme-name { font-family: "Luckiest Guy", Fredoka, sans-serif; font-size: 32px; color: var(--gold); line-height: 1.05; text-align: center; }
-.theme-blurb { font-weight: 700; font-size: 20px; color: #FFF8E7; }
+.theme-blurb { font-weight: 700; font-size: 22px; text-align: center; color: #FFF8E7; }
 
 .sub-screen { background: linear-gradient(180deg, #041828 0%, #063454 42%, #0A6E92 100%); }
 .jung-screen { background: linear-gradient(180deg, #8FD8FF 0%, #B6F0A0 38%, #3FA34D 100%); }

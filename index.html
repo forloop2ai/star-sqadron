@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="fruit.css">
 <script>
 /* Display names for both players. Every screen reads this line. Ids stay p1 and p2. */
 const PLAYER_NAMES = { p1: 'A', p2: 'B' };
@@ -948,7 +949,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
         <span class="theme-name">Star Squadron</span>
         <span class="theme-blurb">Jets and stars</span>
       </button>
-      <button type="button" class="theme-card" id="theme-sub">
+      <button type="button" class="theme-card parked" id="theme-sub" hidden tabindex="-1" aria-hidden="true">
         <span class="theme-art" aria-hidden="true">
           <svg viewBox="0 0 320 220">
             <rect width="320" height="110" fill="#87D6FF"/>
@@ -964,7 +965,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
         <span class="theme-name">Submarine Captain</span>
         <span class="theme-blurb">Periscope and ships</span>
       </button>
-      <button type="button" class="theme-card" id="theme-jungle">
+      <button type="button" class="theme-card parked" id="theme-jungle" hidden tabindex="-1" aria-hidden="true">
         <span class="theme-art" aria-hidden="true">
           <svg viewBox="0 0 320 220">
             <rect width="320" height="220" rx="28" fill="#8FE388"/>
@@ -980,6 +981,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
         </span>
         <span class="theme-name">Jungle Commando</span>
         <span class="theme-blurb">Help the animals</span>
+      </button>
+      <button type="button" class="theme-card" id="theme-fruit">
+        <span class="theme-art" aria-hidden="true">
+          <svg viewBox="0 0 320 220">
+            <rect width="320" height="220" rx="28" fill="#8FD8FF"/>
+            <ellipse cx="70" cy="40" rx="38" ry="14" fill="#fff"/><ellipse cx="250" cy="30" rx="32" ry="12" fill="#fff"/>
+            <path d="M0 140 C60 100 120 130 180 120 S280 100 320 130 V220 H0Z" fill="#9DDD80"/>
+            <g transform="rotate(4 80 66)"><rect x="14" y="52" width="140" height="26" rx="12" fill="#C9CBD6" stroke="#1A1040" stroke-width="4"/><rect x="14" y="52" width="140" height="10" rx="5" fill="#6FD65B" stroke="#1A1040" stroke-width="3"/></g>
+            <g transform="rotate(-4 240 66)"><rect x="170" y="52" width="140" height="26" rx="12" fill="#C9CBD6" stroke="#1A1040" stroke-width="4"/><rect x="170" y="52" width="140" height="10" rx="5" fill="#6FD65B" stroke="#1A1040" stroke-width="3"/></g>
+            <path d="M52 80 V96 M118 82 V98 M206 82 V98 M268 80 V96" stroke="#1A1040" stroke-width="4" stroke-dasharray="4 3"/>
+            <circle cx="52" cy="124" r="28" fill="#CFF1FF" fill-opacity=".75" stroke="#1A1040" stroke-width="5"/><text x="52" y="136" font-size="34" text-anchor="middle">🍎</text>
+            <circle cx="118" cy="126" r="28" fill="#CFF1FF" fill-opacity=".75" stroke="#1A1040" stroke-width="5"/><text x="118" y="138" font-size="34" text-anchor="middle">🍌</text>
+            <circle cx="206" cy="126" r="28" fill="#CFF1FF" fill-opacity=".75" stroke="#1A1040" stroke-width="5"/><text x="206" y="138" font-size="34" text-anchor="middle">🍊</text>
+            <circle cx="268" cy="124" r="28" fill="#CFF1FF" fill-opacity=".75" stroke="#1A1040" stroke-width="5"/><text x="268" y="136" font-size="34" text-anchor="middle">🍇</text>
+            <rect x="96" y="170" width="128" height="34" rx="10" fill="#C98B4A" stroke="#1A1040" stroke-width="5"/>
+            <text x="30" y="206" font-size="44">🐘</text>
+            <path d="M0 196 H320 V220 H0Z" fill="#5BBE4A" opacity=".0"/>
+          </svg>
+        </span>
+        <span class="theme-name">Jungle Fruit Drop</span>
+        <span class="theme-blurb">Pop fruit, make numbers</span>
       </button>
     </div>
   </section>
@@ -1035,6 +1057,45 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     <div class="q-dock touch-scroll" id="jung-panel" data-ready="0"></div>
   </section>
 
+  <!-- Jungle Fruit Drop: map -->
+  <section class="screen fd-screen fd-mapscreen" id="scr-fd-map">
+    <div class="fd-bg" aria-hidden="true"></div>
+    <button class="btn btn-ghost fd-games" id="fd-games" type="button">Games</button>
+    <button class="btn btn-icon btn-ghost fd-gear" data-gear aria-label="Parent controls" type="button"><svg viewBox="0 0 64 64" class="icon-svg"><use href="#i-gear"/></svg></button>
+    <div class="fd-title">
+      <div class="fd-portrait" aria-hidden="true"><span>🤠</span></div>
+      <div class="fd-ribbon"><span class="fd-ribbon-art" data-w="640" data-h="104"></span><h1 class="display">Jungle Fruit Drop</h1></div>
+      <div class="fd-hi" id="fd-hi">Pick a stage</div>
+    </div>
+    <div class="fd-mapboard" id="fd-mapboard"></div>
+    <button type="button" class="fd-arrow fd-arrow-l" id="fd-left" aria-label="Back one stage"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32 L30 8 V22 H56 V42 H30 V56 Z" fill="#fff" stroke="#1A1040" stroke-width="5" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="fd-arrow fd-arrow-r" id="fd-right" aria-label="On to the next stage"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M56 32 L34 8 V22 H8 V42 H34 V56 Z" fill="#fff" stroke="#1A1040" stroke-width="5" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="btn fd-playbtn" id="fd-play"></button>
+  </section>
+
+  <!-- Jungle Fruit Drop: play -->
+  <section class="screen fd-screen" id="scr-fd">
+    <div class="fd-bg" aria-hidden="true"></div>
+    <div class="fd-hangs" id="fd-hangs"></div>
+    <div class="fd-ground" aria-hidden="true"></div>
+    <div class="fd-rider-play" id="fd-rider" aria-hidden="true"><span class="rg">🤠</span><span class="re">🐘</span></div>
+    <span class="fd-an fd-an1" aria-hidden="true">🐒</span><span class="fd-an fd-an2" aria-hidden="true">🦜</span>
+    <div class="fd-pad" id="fd-pad"></div>
+    <div class="fd-total" id="fd-total">0</div>
+    <div class="fd-answers" id="fd-answers" hidden></div>
+    <button type="button" class="fd-banner" id="fd-banner" aria-label="Say it again"><span class="fd-ribbon-art" data-w="400" data-h="64"></span><span class="fd-prompt display" id="fd-prompt"></span><svg viewBox="0 0 64 64" class="fd-say" aria-hidden="true"><use href="#i-speak"/></svg></button>
+    <button type="button" class="fd-round fd-pause" id="fd-pause" aria-label="Pause"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button class="btn btn-ghost fd-mapbtn" id="fd-mapbtn" type="button">Map</button>
+    <span class="hud-pill fd-dots" id="fd-dots" aria-label="Scene"></span>
+    <span class="hud-pill fd-starpill"><svg viewBox="0 0 64 64" class="star-svg"><use href="#i-star"/></svg><span id="fd-stars">0</span></span>
+    <button class="btn btn-icon btn-gold fd-replay" id="fd-replay" type="button" aria-label="Show me how">👆</button>
+    <button class="btn btn-icon btn-ghost fd-gear2" data-gear aria-label="Parent controls" type="button"><svg viewBox="0 0 64 64" class="icon-svg"><use href="#i-gear"/></svg></button>
+    <button type="button" class="fd-round fd-reset" id="fd-reset" aria-label="Start this one again"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50 32 A18 18 0 1 1 41 16.5" fill="none" stroke="#1A1040" stroke-width="12" stroke-linecap="round"/><path d="M50 32 A18 18 0 1 1 41 16.5" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><polygon points="34,2 56,14 36,28" fill="#fff" stroke="#1A1040" stroke-width="4.5" stroke-linejoin="round"/></svg></button>
+    <div class="fd-fx" id="fd-fx" aria-hidden="true"></div>
+    <div class="fd-float" id="fd-float" hidden></div>
+    <div class="fd-hand" id="fd-hand" aria-hidden="true">👆</div>
+  </section>
+
   <section class="screen break-screen" id="scr-break">
     <div class="break-art" aria-hidden="true">
       <svg viewBox="0 0 200 120"><circle cx="100" cy="70" r="40" fill="#FFD029" stroke="#1A1040" stroke-width="5"/><path d="M100 18 V34 M148 36 L136 48 M52 36 L64 48 M160 78 H144 M40 78 H56" stroke="#1A1040" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="64" r="4" fill="#1A1040"/><circle cx="114" cy="64" r="4" fill="#1A1040"/><path d="M88 82 Q100 94 112 82" fill="none" stroke="#1A1040" stroke-width="4" stroke-linecap="round"/></svg>
@@ -1083,6 +1144,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
       <div class="fact-emoji" id="fact-emoji" aria-hidden="true"></div>
       <p id="fact-text"></p>
       <button class="btn btn-gold btn-lg" id="fact-ok" type="button">Cool!</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-fd-pause">
+    <div class="small-card fd-pausecard">
+      <h1 class="display">Paused</h1>
+      <button type="button" class="fd-playbig" id="fd-resume" aria-label="Play"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5 L35 20 L11 35 Z" fill="#fff" stroke="#1A1040" stroke-width="4" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-fd-done">
+    <div class="small-card fd-done">
+      <div class="fd-done-animals" aria-hidden="true">🤠🐘🐒</div>
+      <h1 class="display">Stage cleared!</h1>
+      <div class="fd-done-stars" id="fd-d-stars" aria-hidden="true"></div>
+      <p id="fd-d-detail"></p>
+      <div class="row">
+        <button type="button" class="btn btn-ghost btn-lg" id="fd-d-map">Map</button>
+        <button type="button" class="btn btn-lg" id="fd-d-again">Again</button>
+        <button type="button" class="btn btn-gold btn-lg" id="fd-d-next">Next ▶</button>
+      </div>
     </div>
   </div>
 
@@ -2229,5 +2311,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 window.__sq = { G, UI, SAVE, CI: () => CI, buildSessionSummary, playerName }; // test hook (harmless)
 </script>
 <script src="themes.js"></script>
+<script src="fruit-logic.js"></script>
+<script src="fruit.js"></script>
 </body>
 </html>
